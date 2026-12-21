@@ -3,7 +3,7 @@
 
 CAT_ORDER = ['Luces y LED', 'Botones e interruptores', 'Sonido y música', 'Perillas y señales analógicas', 'Luz y oscuridad',
              'Temperatura y clima', 'Distancia y movimiento', 'Servos y motores', 'Pantallas', 'Seguridad y control de acceso',
-             'Hogar y ambiente', 'Juegos', 'Medición y ciencia', 'Robótica y vehículos']
+             'Hogar y ambiente', 'Juegos', 'Medición y ciencia', 'Robótica y vehículos', 'Palitos y ligas']
 
 CAT_INFO = {
     'Luces y LED': ('#E5484D', 'Encender, apagar, parpadear y mezclar colores. Aquí aprendes las salidas digitales y el PWM, la base de todo lo demás.'),
@@ -20,6 +20,7 @@ CAT_INFO = {
     'Juegos': ('#D6409F', 'Programar también es divertido: juegos de memoria, reflejos, azar y concursos.'),
     'Medición y ciencia': ('#0D74CE', 'El Arduino como instrumento de laboratorio: voltímetros, amperímetros, cronómetros y experimentos.'),
     'Robótica y vehículos': ('#E36414', 'Robots que esquivan obstáculos, siguen líneas o la luz, grúas y radares.'),
+    'Palitos y ligas': ('#A8642A', 'Maquetas con palitos de paleta, ligas y motores. Los primeros proyectos no llevan Arduino; los demás le dan movimiento a la maqueta con un programa.'),
 }
 
 NIVEL = {1: 'Básico', 2: 'Intermedio', 3: 'Avanzado'}

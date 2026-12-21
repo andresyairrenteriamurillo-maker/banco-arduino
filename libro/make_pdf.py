@@ -15,6 +15,6 @@ run('node','render.js',B,'cover,body,back')
 w=PdfWriter()
 for f in ['cover','body','back']:
     for pg in PdfReader(os.path.join(B,f+'.pdf')).pages: w.add_page(pg)
-w.add_metadata({'/Title':'Banco Arduino – Libro 2026-2027','/Author':'Ing. Jair Murillo','/Subject':'205 proyectos de Arduino paso a paso'})
+w.add_metadata({'/Title':'Banco Arduino – Libro 2026-2027','/Author':'Ing. Jair Murillo','/Subject':f"{len(json.load(open(os.path.join(D,'proyectos_libro.json'))))+len(json.load(open(os.path.join(D,'proyectos_sin_arduino.json'))))} proyectos de electrónica paso a paso"})
 out=os.path.join(B,'Libro-Banco-Arduino-2026-2027.pdf'); w.write(out)
 print('listo',out,os.path.getsize(out)//1024,'KB')

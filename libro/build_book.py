@@ -9,6 +9,9 @@ from contenido import *
 D = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(D, 'book'); os.makedirs(os.path.join(OUT, 'img'), exist_ok=True)
 P = json.load(open(os.path.join(D, 'proyectos_libro.json')))
+N_ARD = len(P)   # proyectos con Arduino (los que están armados en el simulador)
+for m_ in json.load(open(os.path.join(D, 'proyectos_sin_arduino.json'))):
+    P.append(dict(m_, manual=True, componentes=[], codigo=''))
 PLANS = {}
 for f in glob.glob(os.path.join(D, 'plans_*.json')):
     PLANS.update(json.load(open(f)))
@@ -114,7 +117,7 @@ def libs_of(code):
     return out
 
 
-ORDER = sorted(range(len(P)), key=lambda i: (CAT_ORDER.index(P[i]['cat']), i))
+ORDER = sorted(range(len(P)), key=lambda i: (CAT_ORDER.index(P[i]['cat']), not P[i].get('manual'), i))
 NUM = {i: n + 1 for n, i in enumerate(ORDER)}
 BYCAT = collections.OrderedDict((c, [i for i in ORDER if P[i]['cat'] == c]) for c in CAT_ORDER)
 
@@ -225,6 +228,13 @@ pre.code .c{color:#7FA3C7;font-style:italic}.code .s{color:#A5E19B}.code .k{colo
 .mat .libs{margin-top:6pt;font-size:8.6pt}
 .wire{border:1px solid var(--line);border-radius:8pt;padding:4pt;margin:9pt 0}
 .wire img{max-height:3.25in}
+.dib svg{width:100%;height:auto;display:block}
+.maq{display:grid;grid-template-columns:1fr 1.35fr;gap:10pt;align-items:start;margin:9pt 0}
+.maq figure{margin:0;border:1px solid var(--line);border-radius:8pt;padding:4pt}
+.maq,.maq figure{break-inside:avoid}
+.maq ol.steps{columns:1}
+.maq ol.steps>li{margin-bottom:3pt;padding-top:3.5pt;padding-bottom:3.5pt}
+.maq ol.steps>li::before{top:3.5pt}
 .proj h3.sec{margin:12pt 0 5pt;display:flex;align-items:center;gap:6pt;break-after:avoid}
 .proj h3.sec::before{content:attr(data-n);display:inline-grid;place-items:center;width:17pt;height:17pt;border-radius:50%;background:var(--c);color:#fff;font-size:9pt}
 ol.steps{padding-left:0;list-style:none;counter-reset:st;margin:0;columns:2;column-gap:8pt}
@@ -285,7 +295,7 @@ def fundamentos():
 <div class="eyebrow">Antes de empezar</div><h1>Cómo usar este libro</h1><div class="bar"></div>
 <p class="lead">Este libro está pensado para que cualquier persona, aunque nunca haya conectado un cable, pueda armar sus propios proyectos con Arduino.</p>
 <p>La <b>primera parte</b> explica lo básico: qué es la electricidad, cómo es la placa Arduino, cómo funciona la protoboard, cómo se escribe un programa y cómo se usa el simulador <b>Banco Arduino</b>. Léela con calma, en orden; solo toma una o dos clases.</p>
-<p>La <b>segunda parte</b> trae <b>{len(P)} proyectos</b> organizados en {len(CAT_ORDER)} capítulos, de los más fáciles a los más completos. Todos los proyectos fueron armados y probados en el simulador. Cada uno trae:</p>
+<p>La <b>segunda parte</b> trae <b>{len(P)} proyectos</b> organizados en {len(CAT_ORDER)} capítulos, de los más fáciles a los más completos. Los {N_ARD} que llevan Arduino fueron armados y probados en el simulador; los otros {len(P) - N_ARD} son manualidades sin Arduino. Cada proyecto con Arduino trae:</p>
 <div class="grid2">
 <div class="box"><h4>🧰 Materiales</h4>La lista exacta de piezas, con las resistencias y cables que necesitas.</div>
 <div class="box"><h4>🖼️ Dos ilustraciones</h4>La vista ilustrada del circuito armado y el plano de conexiones en la protoboard.</div>
@@ -499,10 +509,10 @@ def kit():
     rows = ''.join(f'<tr><td>{E(names.get(k, k))}</td><td style="text-align:center">{need[k]}</td><td style="text-align:center">{uses[k]}</td></tr>'
                    for k in sorted(need, key=lambda k: -uses[k]) if k in names)
     return f'''<section class="page sect">{mark('S_kit')}<div class="eyebrow">Anexo</div><h1>Materiales para el kit</h1><div class="bar"></div>
-<p class="lead">Con estas piezas se pueden armar todos los proyectos del libro. La columna «cantidad» es lo máximo que usa un solo proyecto.</p>
+<p class="lead">Con estas piezas se pueden armar los circuitos del libro. Los materiales de las maquetas de palitos están en cada proyecto. La columna «cantidad» es lo máximo que usa un solo proyecto.</p>
 <table><tr><th>Componente</th><th>Cantidad</th><th>Proyectos que lo usan</th></tr>{rows}
-<tr><td>Arduino UNO con cable USB</td><td style="text-align:center">1</td><td style="text-align:center">{len(P)}</td></tr>
-<tr><td>Protoboard de 830 puntos</td><td style="text-align:center">1</td><td style="text-align:center">{len(P)}</td></tr>
+<tr><td>Arduino UNO con cable USB</td><td style="text-align:center">1</td><td style="text-align:center">{N_ARD}</td></tr>
+<tr><td>Protoboard de 830 puntos</td><td style="text-align:center">1</td><td style="text-align:center">{N_ARD}</td></tr>
 <tr><td>Resistencias de 220 Ω y 10 kΩ</td><td style="text-align:center">10 c/u</td><td style="text-align:center">—</td></tr>
 <tr><td>Cables macho-macho y macho-hembra</td><td style="text-align:center">40 c/u</td><td style="text-align:center">—</td></tr></table></section>'''
 
@@ -519,8 +529,31 @@ def anexos():
 
 
 # ================================================================= proyectos
+def lista_pasos(p):
+    return '<ol class="steps">' + ''.join(f'<li>{E(x)}</li>' for x in p['pasos']) + '</ol>'
+
+
+def manualidad(i):
+    p = P[i]; n = NUM[i]; color = CAT_INFO[p['cat']][0]; notas = p.get('notas') or []
+    return f'''
+<section class="proj" style="--c:{color}">{mark('P' + str(n))}
+<header class="ph"><div class="num">Proyecto {n} · {E(p['cat'])} · Sin Arduino</div><h2>{E(p['titulo'])}</h2>
+<div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Tiempo: {TIEMPO[p['nivel']]}</div></header>
+<p class="idea">{E(p['idea'])}</p>
+<div class="top2"><figure class="dib">{p['dibujo']}<figcaption>Así queda la maqueta.</figcaption></figure>
+<aside class="mat"><h3>🧰 Materiales</h3><ul>{''.join(f'<li>{E(m)}</li>' for m in p['materiales'])}</ul></aside></div>
+<h3 class="sec" data-n="1">Constrúyelo paso a paso</h3>{lista_pasos(p)}
+<div class="box info"><h4>💡 ¿Cómo funciona?</h4>{E(p['explica'])}</div>
+{('<div class="box tip"><h4>⚠️ Ten en cuenta</h4><ul class="notes" style="margin:0">' + ''.join(f'<li>{E(x)}</li>' for x in notas) + '</ul></div>') if notas else ''}
+<div class="reto"><b>🏆 Reto:</b> {E(p['reto'])}</div>
+</section>'''
+
+
 def proyecto(i):
     p = P[i]; n = NUM[i]; color = CAT_INFO[p['cat']][0]
+    if p.get('manual'): return manualidad(i)
+    maq = f'''<div class="maq"><figure class="dib">{p['dibujo']}<figcaption>Así queda la maqueta.</figcaption></figure>
+<div><h3>🪵 Construye la maqueta</h3>{lista_pasos(p)}</div></div>''' if p.get('pasos') else ''
     mats, steps = plan_parts(p['titulo'])
     i3, i2 = img(i, '3d'), img(i, '2d')
     libs = libs_of(p['codigo'])
@@ -540,7 +573,7 @@ def proyecto(i):
 <div class="top2"><figure>{f'<img src="{i3}">' if i3 else ''}<figcaption>Así se ve armado (vista ilustrada del simulador)</figcaption></figure>
 <aside class="mat"><h3>🧰 Materiales</h3><ul>{mats_html}</ul>
 {('<div class="libs"><b>Librerías:</b> ' + '; '.join(E(l) for l in libs) + '</div>') if libs else ''}</aside></div>
-{f'<figure class="wire"><img src="{i2}"><figcaption>Plano de conexiones: sigue los colores de los cables.</figcaption></figure>' if i2 else ''}
+{maq}{f'<figure class="wire"><img src="{i2}"><figcaption>Plano de conexiones: sigue los colores de los cables.</figcaption></figure>' if i2 else ''}
 <h3 class="sec" data-n="1">Conexiones paso a paso</h3>
 <ol class="steps">{steps}</ol>
 <h3 class="sec" data-n="2">El programa</h3>
@@ -584,7 +617,7 @@ def presentacion():
 <p class="lead">Este libro nace en el aula, para el aula.</p>
 <p>Hoy la tecnología está en todas partes: en la puerta que se abre con una huella, en el semáforo de la esquina, en la alarma de la casa y en el celular que llevamos en el bolsillo. Detrás de todos esos aparatos hay una misma idea: <b>sensores que miden, un pequeño computador que decide y actuadores que hacen algo</b>. Con una placa Arduino, unos cuantos componentes y curiosidad, cualquier estudiante puede construir esas mismas soluciones.</p>
 <p>Aquí encontrarás <b>{len(P)} proyectos</b> sencillos y prácticos, inspirados en problemas reales de la casa, el colegio y la comunidad: desde encender el primer LED hasta construir una chapa eléctrica con lector de huellas, un control de asistencia con tarjetas RFID, un sistema de riego, una alarma contra gas o un robot que esquiva obstáculos.</p>
-<p>Cada proyecto está explicado <b>paso a paso</b>: qué piezas necesitas, cómo se conecta cada cable, el programa completo con comentarios y una explicación sencilla de cómo funciona. Todos se pueden practicar primero en el simulador <b>Banco Arduino</b>, para equivocarse sin miedo, y luego armarse con piezas reales.</p>
+<p>Cada proyecto está explicado <b>paso a paso</b>: qué piezas necesitas, cómo se conecta cada cable, el programa completo con comentarios y una explicación sencilla de cómo funciona. Los que llevan Arduino se pueden practicar primero en el simulador <b>Banco Arduino</b>, para equivocarse sin miedo, y luego armarse con piezas reales.</p>
 <p>La invitación es a no quedarse en copiar: modifica, prueba, rompe (en el simulador) y vuelve a armar. Los <b>retos</b> al final de cada proyecto están para eso. Equivocarse es parte de aprender, y cada error resuelto es un paso más hacia convertirte en creador de tecnología.</p>
 <p style="margin-top:22pt"><b>Ing. Jair Murillo</b><br><span style="color:var(--muted)">Docente · Libro 2026 – 2027</span></p>
 <div class="box ok" style="margin-top:22pt"><h4>Este libro es de:</h4><div style="border-bottom:1px solid #9aa;height:22pt"></div><div style="display:flex;gap:16pt;margin-top:8pt"><span style="flex:1">Grado: <span style="display:inline-block;border-bottom:1px solid #9aa;width:70%"></span></span><span style="flex:1">Año: <span style="display:inline-block;border-bottom:1px solid #9aa;width:70%"></span></span></div></div>
@@ -658,9 +691,9 @@ body{{width:8.5in;height:11in;overflow:hidden}}
 .bk .escudo{{width:0.9in;height:auto}}
 </style></head><body><div class="bk">
 <h2>Aprende electrónica construyendo</h2>
-<p>{len(P)} proyectos para armar con Arduino: luces, sonidos, sensores, pantallas, motores, lectores de huellas, chapas eléctricas, tarjetas RFID, domótica, juegos y robótica.</p>
-<p>Cada proyecto incluye la lista de materiales, la vista ilustrada del circuito, el plano de conexiones en la protoboard, las conexiones explicadas cable por cable, el programa completo con comentarios, cómo funciona, cómo probarlo y un reto para seguir aprendiendo.</p>
-<p>Todos los proyectos están dentro del simulador <b>Banco Arduino</b>, para practicarlos en el computador, la tableta o el celular antes de armarlos con piezas reales.</p>
+<p>{len(P)} proyectos para armar: luces, sonidos, sensores, pantallas, motores, lectores de huellas, chapas eléctricas, tarjetas RFID, domótica, juegos, robótica y maquetas con palitos y ligas.</p>
+<p>Cada proyecto con Arduino incluye la lista de materiales, la vista ilustrada del circuito, el plano de conexiones en la protoboard, las conexiones explicadas cable por cable, el programa completo con comentarios, cómo funciona, cómo probarlo y un reto para seguir aprendiendo.</p>
+<p>Los proyectos también están en el simulador <b>Banco Arduino</b>, para practicar los circuitos en el computador, la tableta o el celular antes de armarlos con piezas reales.</p>
 <div class="tags">{cats}</div>
 <div class="ft">{ESCUDO}<div><b style="font-size:14pt;letter-spacing:.1em">ING. JAIR MURILLO</b><br><span style="opacity:.8">Libro 2026 – 2027 · {SITE}</span></div></div>
 </div></body></html>'''
