@@ -173,6 +173,7 @@ CATALOGO += [
     ('ds18b20', 'Sonda de temperatura DS18B20', 'Termómetro digital sumergible de −55 a 125 °C.', 'Rojo 5V, negro GND y amarillo (DATA) a un pin digital.', 'Necesita 4,7 kΩ entre DATA y 5V.'),
     ('hx711', 'Balanza: celda de carga + HX711', 'Mide peso en gramos.', 'DT y SCK a dos pines digitales, VCC y GND.', 'Calibra con set_scale() pesando algo conocido.'),
     ('bmp280', 'Barómetro BMP280', 'Mide temperatura, presión del aire y altura.', 'SDA a A4, SCL a A5, VCC y GND.', 'Dirección I2C 0x76 o 0x77.'),
+    ('mpu6050', 'Acelerómetro y giroscopio MPU6050', 'Mide la inclinación en grados y qué tan rápido gira.', 'SDA a A4, SCL a A5, VCC y GND.', 'Librería MPU6050_light: mpu.update() y mpu.getAngleX().'),
     ('ds3231', 'Reloj DS3231', 'Guarda fecha y hora con una pila, aunque se apague el Arduino.', 'SDA a A4, SCL a A5, VCC y GND.', 'Librería RTClib: rtc.now().hour().'),
     ('encoder', 'Codificador rotatorio KY-040', 'Perilla que gira sin fin y se puede presionar.', 'CLK, DT y SW a pines digitales, + y GND.', 'Cuando CLK cambia, si DT es distinto giró a la derecha.'),
     ('laser', 'Módulo láser KY-008', 'Emite un rayo de luz roja muy delgado.', 'S a un pin digital, VCC y GND.', 'Nunca lo apuntes a los ojos.'),
