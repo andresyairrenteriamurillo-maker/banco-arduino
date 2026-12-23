@@ -30,7 +30,7 @@ const ARM = (() => {
   function hand(p, x, y, z){ const g = gr(p, x, y, z); b(g, 1.5, 1.7, .5, 0xE8B98F, 0, 0, 0); for (let i = 0; i < 4; i++) b(g, .3, 1.2, .4, 0xE8B98F, -.57 + i * .38, 1.7, 0); const t = b(g, .32, 1.1, .4, 0xE8B98F, 1, .5, 0); t.rotation.z = -.6; b(g, 1.3, 1, .6, BLUE, 0, -1, 0); return g; }
   function plant(p, x, y, z, s = 1){ const g = gr(p, x, y, z); g.scale.setScalar(s); cy(g, .14, 3, 0x3C8D40, 0, 0, 0); [[-1, 1.4, .2, .7], [1, 1.9, -.1, -.7], [-.8, 2.5, -.3, .6], [.8, 2.9, .3, -.5], [0, 3.4, 0, 0]].forEach(([a, c, d, r]) => { const l = sp(g, .75, 0x57B25B, a, c, d); l.scale.set(1.2, .35, .7); l.rotation.z = -r; }); return g; }
   function toyCar(p, x, y, z, col = RED, s = 1){ const g = gr(p, x, y, z); g.scale.setScalar(s); b(g, 4.2, 1, 2, col, 0, .5, 0); b(g, 2.2, .9, 1.8, 0xBFE0F5, -.2, 1.5, 0); [-1.3, 1.3].forEach(a => [-1, 1].forEach(c => cz(g, .55, .4, INK, a, .55, c))); return g; }
-  function tray(p, x, y, z, ry){ const g = gr(p, x, y, z, ry); b(g, 5.4, .18, 4, 0x26449A); b(g, 1, .8, .9, 0xB8BEC2, -2.4, .18, -.9, {m: .5}); b(g, .9, .7, .8, INK, -2.45, .18, 1.1); b(g, 2.4, .25, .55, INK, .9, .18, .9); b(g, 4, .35, .25, INK, .4, .18, -1.75); b(g, 3.2, .35, .25, INK, .8, .18, 1.75); tx(g, 'UNO', .6, .2, -.4, .8, {col: '#FFFFFF', up: 1}); return g; }
+  function tray(p, x, y, z, ry){ const g = gr(p, x, y, z, ry); b(g, 5.4, .18, 4, 0x26449A); b(g, 1, .8, .9, 0xB8BEC2, -2.4, .18, -.9, {m: .5}); b(g, .9, .7, .8, INK, -2.45, .18, 1.1); b(g, 2.4, .25, .55, INK, .9, .18, .9); b(g, 4, .35, .25, INK, .4, .18, -1.75); b(g, 3.2, .35, .25, INK, .8, .18, 1.75); tx(g, 'UNO', 1.2, .2, 0, .7, {col: '#FFFFFF', up: 1}); const lb_ = (L, x0, st, z) => { const T = tex(L.length * 40, 40, c => { c.fillStyle = '#fff'; c.font = '700 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; L.forEach((k, i) => { if (k != null) c.fillText(typeof k === 'number' ? (k > 13 ? 'A' + (k - 14) : k) : k === 'IOREF' || k === 'AREF' ? '' : k === 'RST' ? '' : k, 20 + i * 40, 21); }); }); const m = plane(g, L.length * st, st, T.t, x0 + (L.length - 1) * st / 2, .2, z); m.rotation.x = -PI / 2; }; lb_(['AREF', 'GND', 13, 12, 11, 10, 9, 8, null, 7, 6, 5, 4, 3, 2, 1, 0], -1.52, .24, -1.45); lb_(['IOREF', 'RST', '3V', '5V', 'GND', 'GND', 'VIN', null, 14, 15, 16, 17, 18, 19], -.72, .234, 1.44); return g; }
   function room(p, w, h, d, o = {}){ b(p, w, .4, d, o.floor ?? 0xD9C3A0, 0, -.4, 0); b(p, w, h, .4, o.wall ?? 0xEEF1E6, 0, 0, -d / 2 - .2); if (o.side) b(p, .4, h, d, o.wall ?? 0xE3E8DA, -w / 2 - .2, 0, 0); }
   const base = (p, w, d, col = WOOD, x = 0, z = 0) => b(p, w, .5, d, col, x, -.5, z);
 
@@ -53,7 +53,7 @@ const ARM = (() => {
   const boxOf = g => { g.updateMatrixWorld(true); const B = new THREE.Box3(), q = new THREE.Box3(), go = o => { if (o.userData.fx || o.userData.ink || o.isSprite) return; if (o.isMesh){ if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); B.union(q.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } o.children.forEach(go); }; go(g); return B; };
   function seg(x, px, py, w, h, mask, col){ const t = w * .16, L = [[t, 0, w - 2 * t, t], [w - t, t, t, h / 2 - t], [w - t, h / 2, t, h / 2 - t], [t, h - t, w - 2 * t, t], [0, h / 2, t, h / 2 - t], [0, t, t, h / 2 - t], [t, h / 2 - t / 2, w - 2 * t, t]]; L.forEach((q, i) => { x.fillStyle = mask >> i & 1 ? col : 'rgba(255,255,255,.07)'; x.fillRect(px + q[0], py + q[1], q[2], q[3]); }); }
   function mk(S, ref, face){
-    const c = ref.c, inner = v3Model(c).group, g = new THREE.Group(), kill = [];
+    const c = ref.c, v3Pins = v3Model(c), inner = v3Pins.group, g = new THREE.Group(), kill = [];
     inner.updateMatrixWorld(true);
     inner.traverse(o => { if (o.isSprite) return kill.push(o); if (!o.isMesh) return; const q = new THREE.Box3().setFromObject(o), sz = q.getSize(new THREE.Vector3()), pr = o.geometry.parameters || {};
       if ((sz.x < .2 && sz.z < .28 && q.min.y < -.2) || q.max.y <= .06 || (pr.height === .3 && pr.depth === .32) || (c.type === 'l298n' && q.min.x > 2.25)) kill.push(o); });
@@ -62,6 +62,7 @@ const ARM = (() => {
     if (face === 'f' && !UPR.has(c.type)) inner.rotation.x = PI / 2;
     if (face === 'u' && UPR.has(c.type) && !['battery', 'supply', 'supply12'].includes(c.type)) inner.rotation.x = -PI / 2;
     const q = boxOf(g), m = q.getCenter(new THREE.Vector3()), sz = q.getSize(new THREE.Vector3());
+    ref.inner = inner; ref.pin = {}; { const lo = UPR.has(c.type) ? -9 : (face === 'f' ? q.min.z : q.min.y) + .07; Object.entries(v3Pins.pins).forEach(([k, v]) => { const o = new THREE.Object3D(); o.position.set(v.x, Math.max(v.y, .1, lo), v.z); inner.add(o); ref.pin[k] = o; }); }
     inner.position.x -= m.x;
     if (face === 'f'){ inner.position.y -= m.y; inner.position.z -= q.min.z; } else { inner.position.z -= m.z; inner.position.y -= q.min.y; }
     g.userData.ref = ref; g.userData.sz = sz; return g;
@@ -132,24 +133,20 @@ const ARM = (() => {
       for (let i = rows.length - 1; i > 0 && cells.length > 3; i--){ const p = rows[i - 1], r = rows[i]; if (p.k > 0 && p.w + r.w <= 10.5 && Math.abs(p.h - r.h) < 1.4){ p.it.push(...r.it); p.w += r.w; p.h = Math.max(p.h, r.h); rows.splice(i, 1); } }
       W = Math.max(6, ...rows.map(r => r.w)) + 1; const TL = (() => { const w = String(title || 'Mi proyecto').split(' '), mx = Math.max(12, W * 2.7) | 0, L = ['']; w.forEach(x => { const l = L[L.length - 1]; if (l && (l + ' ' + x).length > mx) L.push(x); else L[L.length - 1] = l ? l + ' ' + x : x; }); return L; })(); let H = .55 + TL.length * .68 + rows.reduce((s, r) => s + r.h + 1.05, 0);
       const al = H > 9 ? .35 : .62, dz = H * Math.sin(al), dy = H * Math.cos(al), sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0, .6); sh.lineTo(-dz, .6 + dy); sh.lineTo(-dz - .5, .6 + dy); sh.lineTo(-dz - .5, 0); sh.lineTo(0, 0);
-      const ge = new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}); const bd = new THREE.Mesh(ge, M(col)); bd.rotation.y = -PI / 2; bd.position.set(W, 0, 0); K.add(bd); bd.scale.x = 1;
+      const ge = new THREE.ExtrudeGeometry(sh, {depth: W, bevelEnabled: false}); const bd = new THREE.Mesh(ge, M(col, {t: .999})); bd.rotation.y = -PI / 2; bd.position.set(W, 0, 0); K.add(bd); bd.scale.x = 1;
       /* con rotation.y = −90°: x de la forma → z */
-      const pg = gr(K, W / 2, .6, 0); pg.rotation.x = -al; b(pg, W - .4, H - .3, .12, 0xF3F6F8, 0, .15, .02);
+      const pg = gr(K, W / 2, .6, 0); pg.rotation.x = -al; const pl_ = b(pg, W - .4, H - .3, .12, 0xF3F6F8, 0, .15, .02, {t: .999}); S.pan = pan; S.xr = v => { if (S.lid) S.lid.visible = !v; bd.material.opacity = v ? .3 : 1; pl_.material.opacity = v ? .5 : 1; };
       let y = H - .3; TL.forEach(l => { const m = tx(pg, l, 0, y - .32, .16, .62, {col: '#5D6975'}); if (m.userData.w > W - .7) m.scale.setScalar((W - .7) / m.userData.w); y -= .68; }); y -= .12;
       rows.forEach(r => { let x = -r.w / 2; r.it.forEach(e => { e.g.position.set(x + e.cw / 2, y - r.h / 2, .14); pg.add(e.g); tx(pg, e.n, x + e.cw / 2, y - r.h - .32, .16, .46); x += e.cw; }); y -= r.h + 1.05; });
     }
-    const X = W ? W + .5 : 0, ig = inn.map(r => { const g = mk(S, r, 'u'); g.scale.setScalar(.8); return g; }), iw = ig.reduce((s, g) => s + g.userData.sz.x * .8 + .4, 0), TW = 6.4 + iw, tg = gr(K, X, 0, -2.4);
-    b(tg, TW, .3, 4.8, 0xB9C4CE, TW / 2, 0, 0); if (!S.ard) tray(tg, 3.2, .35, 0); let ix = 6.2; ig.forEach(g => { const w = g.userData.sz.x * .8; g.position.set(ix + w / 2, .35, 0); ix += w + .4; tg.add(g); });
-    const lid = b(tg, TW, 2.3, 4.8, 0xBFE0F5, TW / 2, .3, 0, {t: .16}); lid.userData.clear = 1; S.ard = 1;
-    S.con = {x: x0 + X + .3, z: z0 - 2.4, w: TW}; return K;
+    const X = W ? W + .5 : 0, ig = inn.map(r => { const g = mk(S, r, 'u'); g.scale.setScalar(.8); return g; }), iw = ig.reduce((s, g) => s + g.userData.sz.x * .8 + .4, 0), PBW = OPT.pb && !S.ard ? 5.1 : 0, TW = 6.4 + iw + PBW, tg = gr(K, X, 0, -2.4);
+    b(tg, TW, .3, 4.8, 0xB9C4CE, TW / 2, 0, 0); if (!S.ard) S.brd = tray(tg, 3.2, .35, 0); if (PBW) protob(S, tg, 8.6, .3, 0); let ix = 6.2 + PBW; ig.forEach(g => { const w = g.userData.sz.x * .8; g.position.set(ix + w / 2, .35, 0); ix += w + .4; tg.add(g); });
+    const lid = b(tg, TW, 2.3, 4.8, 0xBFE0F5, TW / 2, .3, 0, {t: .16}); lid.userData.clear = 1; S.lid = lid; S.ard = 1;
+    if (!S.xr) S.xr = v => { lid.visible = !v; }; S.con = {x: x0 + X + .3, z: z0 - 2.4, w: TW}; return K;
   }
   /* plataforma de un vehículo: Arduino y lo que falte, acostados encima */
   function deck(S, p, x0, x1, z0, z1, y, k = .72){
     const it = S.q.filter(r => !r.used && r.c.type !== 'resistor'); let first = true; const L = []; it.forEach(r => { r.used = 1; if (r.c.type === 'l298n'){ if (!first) return; first = false; } const g = mk(S, r, r.c.type === 'mpu6050' ? 'u' : 'u'); g.scale.setScalar(k); L.push([g, g.userData.sz.x * k, g.userData.sz.z * k]); });
-    const a = new THREE.Group(); tray(a, 0, 0, 0); a.scale.setScalar(k); L.unshift([a, 5.7 * k, 4.2 * k]); S.ard = 1;
+    const a = new THREE.Group(); S.brd = tray(a, 0, 0, 0); a.scale.setScalar(k); if (OPT.pb && !S.nopb){ const q = new THREE.Group(); protob(S, q, 0, 0, 0, k * .62); L.push([q, 4.9 * k * .62, 4.3 * k * .62]); } L.unshift([a, 5.7 * k, 4.2 * k]); S.ard = 1; S.wp = p; S.wr = .045; const dv = S.q.filter(r => r.c.type === 'l298n'); if (dv.length){ if (dv[1]) dv[1].par2 = 1; drive(S, dv[0], dv[1]); }
     let x = x0, z = z0, rh = 0; L.forEach(([g, w, d]) => { if (x + w > x1 + .3 && x > x0){ x = x0; z += rh + .2; rh = 0; } add(p, g, x + w / 2, y, z + d / 2); x += w + .25; rh = Math.max(rh, d); });
-  }
-  function cables(S){
-    if (!S.con || S.nocab) return; S.r.updateMatrixWorld(true); const CC = [0xD9473F, 0x3B82F6, 0xF2B90C, 0x2BA84A, 0x8A5BB0, 0xF08A24];
-    S.F.forEach((w, i) => { const p = w.getWorldPosition(new THREE.Vector3()), k = i * .32, e = [S.con.x + .4 + k, .5, S.con.z], g = .14 + (S.gy || 0), bk = S.con.z - 2.7 - k * .5; tube(S.r, p.y > .8 ? [[p.x, p.y, p.z], [p.x, p.y * .5, p.z + .05], [p.x, g, p.z + .1], [Math.max(p.x, S.con.x - 1), g, (p.z + bk) / 2], [e[0], g, bk], [e[0], .5, S.con.z - 2.2]] : [[p.x, p.y + .1, p.z], [(p.x + e[0]) / 2, g, (p.z + bk) / 2], [e[0], g, bk], [e[0], .5, S.con.z - 2.2]], .1, CC[i % 6]); });
   }

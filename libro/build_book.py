@@ -5,6 +5,8 @@ Uso: python3 build_book.py [paginas.json]
 import json, re, html, os, glob, sys, collections
 from PIL import Image, ImageChops
 from contenido import *
+import talleres as TL
+from niveles import reparte, puntaje
 
 D = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(D, 'book'); os.makedirs(os.path.join(OUT, 'img'), exist_ok=True)
@@ -49,7 +51,7 @@ def img(i, kind):
 
 def armado(i):
     src = img(i, 'arm')
-    return f'<figure class="arm"><img src="{src}"><figcaption><b>Así queda armado</b></figcaption></figure>' if src else ''
+    return f'<figure class="arm"><img src="{src}"><figcaption><b>Así queda armado{'' if not re.search('motor|pila', ' '.join(P[i].get('materiales') or ['motor']), re.I) else ', con sus cables'}</b></figcaption></figure>' if src else ''
 
 
 def catimg(t):
@@ -122,7 +124,18 @@ def libs_of(code):
     return out
 
 
-ORDER = sorted(range(len(P)), key=lambda i: (CAT_ORDER.index(P[i]['cat']), bool(P[i].get('manual')) != (P[i]['cat'] == 'Palitos y ligas'), i))  # sin Arduino: primero en Palitos y ligas, al final en los demás
+TOMO = int(os.environ.get('TOMO', '1'))
+GRADOS = {1: '6° y 7°', 2: '8° y 9°', 3: '10° y 11°'}[TOMO]
+ENFOQUE = {1: 'Explorar', 2: 'Comprender y modificar', 3: 'Analizar y diseñar'}[TOMO]
+COLOR_T = {1: ('#0E7C66', '#F4C430'), 2: ('#1F4FA8', '#FFB13D'), 3: ('#5B2A86', '#F2B90C')}[TOMO]
+REP = reparte(P); BASE = [next(i for i, p in enumerate(P) if p['titulo'] == t) for t in ('Mi primer LED parpadeante', 'LED con botón', 'Brillo con perilla', 'Interruptor crepuscular')]   # los mismos inicios en los tres libros
+SEL = [i for i in range(len(P)) if REP[i] == TOMO or i in BASE]
+for i in BASE: P[i]['cat'] = 'Punto de partida'
+CAT_ORDER.insert(0, 'Punto de partida')
+CAT_INFO['Punto de partida'] = ('#D9480F', 'Los cuatro talleres que abren los tres libros: encender, presionar, girar y sentir la luz. Con ellos quedan claras las salidas, las entradas y las decisiones.') + tuple(CAT_INFO['Luces y LED'][2:])
+CAT_ORDER = [c for c in CAT_ORDER if any(P[i]['cat'] == c for i in SEL)]
+N_ARD = sum(1 for i in SEL if not P[i].get('manual')); NP = len(SEL)
+ORDER = sorted(SEL, key=lambda i: (CAT_ORDER.index(P[i]['cat']), BASE.index(i) if i in BASE else puntaje(P[i]), i))   # en cada capítulo, de lo más sencillo a lo más completo
 NUM = {i: n + 1 for n, i in enumerate(ORDER)}
 BYCAT = collections.OrderedDict((c, [i for i in ORDER if P[i]['cat'] == c]) for c in CAT_ORDER)
 
@@ -232,8 +245,9 @@ pre.code .c{color:#7FA3C7;font-style:italic}.code .s{color:#A5E19B}.code .k{colo
 .mat h3,.proj h3{font-size:11.5pt;font-weight:800;margin:0 0 4pt}
 .mat ul{padding-left:12pt;margin:0}
 .mat .libs{margin-top:6pt;font-size:8.6pt}
-.wire{border:1px solid var(--line);border-radius:8pt;padding:4pt;margin:9pt 0}
-.wire img{max-height:3.25in}
+.wire{border:1px solid var(--line);border-radius:8pt;padding:4pt;margin:5pt 0 7pt}
+.wire img{max-height:2.4in}.grid2>.box{margin:0}
+h2,h3{break-after:avoid}.lv{break-inside:avoid}.datos,.idea,.metas{break-inside:avoid}
 .dib svg{width:100%;height:auto;display:block}
 .maq{display:grid;grid-template-columns:1fr 1.35fr;gap:10pt;align-items:start;margin:9pt 0}
 .maq figure{margin:0;border:1px solid var(--line);border-radius:8pt;padding:4pt}
@@ -255,6 +269,15 @@ ol.steps ul{margin:0;padding-left:13pt}
 .reto b{color:var(--c)}
 .notes li{font-size:9.2pt}
 .check{list-style:none;padding-left:0}.check li::before{content:'☐ ';color:var(--muted)}
+
+/* taller */
+.datos{display:grid;grid-template-columns:2.4fr 1fr 1fr;gap:12pt;font-size:8.8pt;color:var(--muted);margin:0 0 9pt}.datos span{border-bottom:1px solid #9AA5B1;padding-bottom:1pt}
+.metas{display:grid;grid-template-columns:1.35fr 1fr;gap:9pt;margin:0 0 9pt}.metas>div{border-radius:8pt;padding:7pt 10pt;font-size:9.3pt;break-inside:avoid}.metas h4{font-size:10.2pt;margin:0 0 3pt}.metas ul{margin:0;padding-left:13pt}
+.metas .m1{background:#EEFAF1}.metas .m2{background:#FFF8E1}
+.act{border:1px solid var(--line);border-left:4pt solid var(--c);border-radius:7pt;padding:7pt 10pt 8pt;margin:0 0 6pt;break-inside:avoid;font-size:9.6pt}.act>b:first-child{color:var(--c);margin-right:3pt}
+.act table{margin:6pt 0 2pt;font-size:9pt}.act td{height:19pt;vertical-align:middle}.act code{white-space:nowrap}
+.ln2{border-bottom:1px solid #A9B4C0;height:17pt}.dibu{border:1px dashed #A9B4C0;border-radius:6pt;margin-top:6pt}
+.eval{border:1.5pt solid var(--c);border-radius:8pt;padding:7pt 10pt;margin-top:9pt;break-inside:avoid;font-size:9.2pt}.eval h4{font-size:10.4pt;margin:0 0 4pt}.eval table{margin:0}.eval td,.eval th{padding:3pt 6pt}.eval tr{line-height:1.25}.eval td.c{text-align:center;font-size:12pt;letter-spacing:4pt;white-space:nowrap}
 
 /* catálogo */
 .cat{display:grid;grid-template-columns:1fr 1fr;gap:9pt}
@@ -299,23 +322,26 @@ def fundamentos():
     return f'''
 <section class="page sect">{mark('S_uso')}
 <div class="eyebrow">Antes de empezar</div><h1>Cómo usar este libro</h1><div class="bar"></div>
-<p class="lead">Este libro está pensado para que cualquier persona, aunque nunca haya conectado un cable, pueda armar sus propios proyectos con Arduino.</p>
+<p class="lead">Este libro es para trabajar en clase, en grupos de 2 o 3. Aunque nunca hayas conectado un cable, vas a poder armar tus propios proyectos con Arduino.</p>
 <p>La <b>primera parte</b> explica lo básico: qué es la electricidad, cómo es la placa Arduino, cómo funciona la protoboard, cómo se escribe un programa y cómo se usa el simulador <b>Banco Arduino</b>. Léela con calma, en orden; solo toma una o dos clases.</p>
-<p>La <b>segunda parte</b> trae <b>{len(P)} proyectos</b> organizados en {len(CAT_ORDER)} capítulos, de los más fáciles a los más completos. Los {N_ARD} que llevan Arduino fueron armados y probados en el simulador; los otros {len(P) - N_ARD} son manualidades sin Arduino. Cada proyecto con Arduino trae:</p>
+<p>La <b>segunda parte</b> trae <b>{NP} talleres</b> para los grados <b>{GRADOS}</b>, organizados en {len(CAT_ORDER)} capítulos. En cada capítulo van de lo más sencillo a lo más completo. Hay tres libros (6° y 7°, 8° y 9°, 10° y 11°): los tres empiezan con los mismos fundamentos y los mismos cuatro talleres; después cambian los talleres y las actividades.{f" En este libro, {NP - N_ARD} talleres no llevan Arduino." if NP - N_ARD > 1 else ""}</p>
+<h2>Las partes de cada taller</h2>
 <div class="grid2">
-<div class="box"><h4>🧰 Materiales</h4>La lista exacta de piezas, con las resistencias y cables que necesitas.</div>
-<div class="box"><h4>🖼️ Dos ilustraciones</h4>La vista ilustrada del circuito armado y el plano de conexiones en la protoboard.</div>
-<div class="box"><h4>🔌 Conexiones paso a paso</h4>Cada cable explicado: de qué pata sale y a qué pin o riel llega.</div>
-<div class="box"><h4>💻 El programa</h4>El código completo con comentarios, listo para copiar en el Arduino IDE.</div>
-<div class="box"><h4>💡 ¿Cómo funciona?</h4>La explicación sencilla de la idea del programa.</div>
-<div class="box"><h4>🏆 Reto</h4>Una mejora para que pienses y lo hagas tuyo.</div>
+<div class="box"><h4>🎯 Lo que vas a aprender</h4>La meta del taller, para que sepas hacia dónde vas.</div>
+<div class="box"><h4>💭 Antes de empezar</h4>Una pregunta para pensar en lo que ya sabes.</div>
+<div class="box"><h4>🔌 1. Arma el circuito</h4>Cómo queda armado, los materiales, el plano y cada cable explicado.</div>
+<div class="box"><h4>💻 2. Carga el programa</h4>El código completo con comentarios y líneas numeradas.</div>
+<div class="box"><h4>🔎 3. Prueba y observa</h4>Cómo comprobar que funciona, en el simulador y con piezas reales.</div>
+<div class="box"><h4>✍️ 4. Actividades</h4>{ {1: "Tablas, preguntas cortas y dibujos para explorar.", 2: "Predecir, cambiar el programa y comprobar.", 3: "Cálculos, diagramas, pruebas y mejoras propias."}[TOMO] }</div>
+<div class="box"><h4>🏆 Reto</h4>Una mejora para que la pienses y la hagas tuya.</div>
+<div class="box"><h4>⭐ Evalúate</h4>Una revisión corta de lo que lograste.</div>
 </div>
 <h2>Niveles de dificultad</h2>
 <table><tr><th>Símbolo</th><th>Nivel</th><th>Para quién</th></tr>
 <tr><td style="color:#E0A100">★☆☆</td><td>Básico</td><td>Primeros proyectos. Pocas piezas y programas cortos.</td></tr>
 <tr><td style="color:#E0A100">★★☆</td><td>Intermedio</td><td>Usa sensores, variables y decisiones con <code>if</code>.</td></tr>
 <tr><td style="color:#E0A100">★★★</td><td>Avanzado</td><td>Varias piezas, librerías, pantallas o cargas de 12 V.</td></tr></table>
-<div class="box tip"><h4>Consejo para el estudiante</h4>Primero arma el proyecto en el simulador. Cuando funcione ahí, ármalo con piezas reales: así sabrás que el circuito y el programa están bien y, si algo falla, será un cable suelto.</div>
+<div class="box tip"><h4>Consejo para el estudiante</h4>Primero arma el proyecto en el simulador: búscalo por el nombre del taller. Cuando funcione ahí, ármalo con piezas reales: así sabrás que el circuito y el programa están bien y, si algo falla, será un cable suelto.</div>
 </section>
 
 <section class="page sect">{mark('S_seg')}
@@ -505,18 +531,19 @@ def catalogo():
 
 
 def kit():
+    PS = [P[i] for i in SEL]
     need = collections.Counter()
     names = {t: n for t, n, *_ in CATALOGO}
-    for p in P:
+    for p in PS:
         c = collections.Counter(x['tipo'] for x in p['componentes'])
         for k, v in c.items():
             need[k] = max(need[k], v)
-    uses = collections.Counter(t for p in P for t in set(c['tipo'] for c in p['componentes']))
+    uses = collections.Counter(t for p in PS for t in set(c['tipo'] for c in p['componentes']))
     rows = ''.join(f'<tr><td>{E(names.get(k, k))}</td><td style="text-align:center">{need[k]}</td><td style="text-align:center">{uses[k]}</td></tr>'
                    for k in sorted(need, key=lambda k: -uses[k]) if k in names)
     return f'''<section class="page sect">{mark('S_kit')}<div class="eyebrow">Anexo</div><h1>Materiales para el kit</h1><div class="bar"></div>
-<p class="lead">Con estas piezas se pueden armar los circuitos del libro. Los materiales de las maquetas de palitos están en cada proyecto. La columna «cantidad» es lo máximo que usa un solo proyecto.</p>
-<table><tr><th>Componente</th><th>Cantidad</th><th>Proyectos que lo usan</th></tr>{rows}
+<p class="lead">Con estas piezas se pueden armar los circuitos del libro. Los materiales de las maquetas de palitos están en cada proyecto. La columna «cantidad» es lo máximo que usa un solo taller.</p>
+<table><tr><th>Componente</th><th>Cantidad</th><th>Talleres que lo usan</th></tr>{rows}
 <tr><td>Arduino UNO con cable USB</td><td style="text-align:center">1</td><td style="text-align:center">{N_ARD}</td></tr>
 <tr><td>Protoboard de 830 puntos</td><td style="text-align:center">1</td><td style="text-align:center">{N_ARD}</td></tr>
 <tr><td>Resistencias de 220 Ω y 10 kΩ</td><td style="text-align:center">10 c/u</td><td style="text-align:center">—</td></tr>
@@ -539,58 +566,120 @@ def lista_pasos(p):
     return '<ol class="steps">' + ''.join(f'<li>{E(x)}</li>' for x in p['pasos']) + '</ol>'
 
 
-def manualidad(i):
-    p = P[i]; n = NUM[i]; color = CAT_INFO[p['cat']][0]; notas = p.get('notas') or []
-    return f'''
-<section class="proj" style="--c:{color}">{mark('P' + str(n))}
-<header class="ph"><div class="num">Proyecto {n} · {E(p['cat'])} · Sin Arduino</div><h2>{E(p['titulo'])}</h2>
-<div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Tiempo: {TIEMPO[p['nivel']]}</div></header>
+def nl(n):
+    return '<div class="ln2"></div>' * n
+
+
+def cab(i):
+    p = P[i]; n = NUM[i]
+    ob = ''.join(f'<li>{E(x)}</li>' for x in TL.objetivos(p, TOMO))
+    antes = {1: f'¿Dónde has visto algo parecido a este proyecto en tu casa, el colegio o el barrio? Cuéntalo en tu grupo.', 2: '¿Qué piezas crees que «sienten» y cuáles «hacen»? Escríbelo antes de armar y compáralo al final.', 3: 'Lee la idea y propón, sin mirar el código, qué entradas, qué decisiones y qué salidas necesita.'}[TOMO]
+    return f'''{mark('P' + str(n))}
+<header class="ph"><div class="num">Taller {n} · Grados {GRADOS} · {E(p['cat'])}{' · Sin Arduino' if p.get('manual') else ''}</div><h2>{E(p['titulo'])}</h2>
+<div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Armado: {TIEMPO[p['nivel']]} · Actividades: {({1: '20', 2: '30', 3: '45'})[TOMO]} minutos · Grupos de 2 o 3</div></header>
+<div class="datos"><span>Nombres:</span><span>Grado:</span><span>Fecha:</span></div>
 <p class="idea">{E(p['idea'])}</p>
+<div class="metas"><div class="m1"><h4>🎯 Lo que vas a aprender</h4><ul>{ob}</ul></div><div class="m2"><h4>💭 Antes de empezar</h4>{antes}</div></div>'''
+
+
+def evalua(p):
+    if TOMO == 1:
+        f = ['Seguí los pasos en orden y con cuidado.', 'Mi proyecto funcionó.', 'Puedo explicarle a alguien cómo funciona.', 'Trabajé bien con mi grupo y dejé todo ordenado.']
+        return '<div class="eval"><h4>⭐ Evalúate: encierra una carita</h4><table>' + ''.join('<tr>' + ''.join(f'<td>{x}</td><td class="c">😀😐🙁</td>' for x in f[k:k + 2]) + '</tr>' for k in (0, 2)) + '</table></div>'
+    if TOMO == 2:
+        f = ['Armé el circuito sin ayuda o corregí mis errores.', 'Predije qué pasaría antes de cambiar el programa.', 'Puedo explicar para qué sirve cada pieza.', 'Hice al menos un cambio propio y funcionó.']
+        return '<div class="eval"><h4>⭐ Evalúate</h4><table><tr><th></th><th>Sí</th><th>En parte</th><th>Aún no</th></tr>' + ''.join(f'<tr><td>{x}</td><td style="text-align:center">☐</td><td style="text-align:center">☐</td><td style="text-align:center">☐</td></tr>' for x in f) + '</table></div>'
+    f = [('Montaje', 'El circuito funciona, está ordenado y es seguro.'), ('Análisis', 'Los cálculos tienen unidades y explican lo que pasó.'), ('Programa', 'Los cambios funcionan y están comentados.'), ('Diseño', 'La mejora resuelve un problema real y se probó.')]
+    return '<div class="eval"><h4>⭐ Evaluación (1 a 5 en cada criterio)</h4><table><tr><th>Criterio</th><th>Se logra cuando…</th><th>Mi nota</th><th>Docente</th></tr>' + ''.join(f'<tr><td><b>{a}</b></td><td>{b}</td><td style="width:44pt"></td><td style="width:44pt"></td></tr>' for a, b in f) + '</table></div>'
+
+
+CLAVE = {}
+
+
+def actividades(i):
+    """Actividades numeradas del taller y su clave de respuestas."""
+    p = P[i]; A = []; K = []; cx = TL.conexiones(p); cam = TL.lineas(p); cod = bool(p.get('codigo')); C = lambda t: f'<code>{E(t)}</code>'
+    def q(h, resp=None): A.append(h); K.append(resp)
+    ren = {1: 2, 2: 3, 3: 4}[TOMO]
+    pre = TL.preguntas(p, TOMO); dc = TL.de_codigo(p, TOMO)
+    if TOMO == 1:
+        if cx:
+            f = cx[:5]; q('Mira tu circuito y completa la tabla: ¿a qué pin del Arduino llega cada cable?<table><tr><th>Pieza</th><th>Pata o cable</th><th style="width:90pt">Pin del Arduino</th></tr>' + ''.join(f'<tr><td>{E(a)}</td><td>{E(b)}</td><td></td></tr>' for a, b, _ in f) + '</table>', '; '.join(f'{a} ({b}): {c}' for a, b, c in f))
+        if not cod: q('Prueba tu maqueta 3 veces y anota lo que pasó.<table><tr><th style="width:60pt">Prueba</th><th>¿Qué hiciste?</th><th>¿Qué pasó? (distancia, tiempo…)</th></tr>' + ''.join(f'<tr><td>{x}</td><td></td><td></td></tr>' for x in (1, 2, 3)) + '</table>')
+        for a, b in pre: q(E(a) + nl(ren), b)
+        if dc: q(E(dc[0]) + nl(1), dc[1])
+        if cam: n, a, b, v, t = cam[0]; q(f'En la línea {n} del programa cambia {C(a) if t != "texto" else E(a)} por {C(b) if t != "texto" else E(b)} y ejecuta de nuevo. ¿Qué cambió?' + nl(2), TL.EFECTO[t])
+        q(E(TL.APLICA[p['cat']][0]) + ('<div class="dibu" style="height:80pt"></div>' if re.search('[Dd]ibuja', TL.APLICA[p['cat']][0]) else nl(3)))
+    elif TOMO == 2:
+        if cam: q('<b>Predice y comprueba.</b> Haz un cambio a la vez, ejecuta y vuelve al valor original antes del siguiente.<table><tr><th style="width:150pt">Cambio</th><th>Creo que va a pasar…</th><th>Lo que pasó</th></tr>' + ''.join(f'<tr><td>Línea {n}: {C(a) if t != "texto" else E(a)}<br>→ {C(b) if t != "texto" else E(b)}</td><td></td><td></td></tr>' for n, a, b, v, t in cam[:3]) + '</table>', ' '.join(f'Línea {n}: {TL.EFECTO[t]}' for n, a, b, v, t in cam[:3]))
+        elif cod: q('<b>Cambia y comprueba.</b> Haz dos cambios pequeños en el programa y registra el resultado.<table><tr><th>Línea y cambio</th><th>Creo que va a pasar…</th><th>Lo que pasó</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table>')
+        for a, b in pre: q(E(a) + nl(ren), b)
+        if dc: q(E(dc[0]) + nl(ren), dc[1])
+        if cx: a, b, c = cx[0]; q(f'<b>Encuentra la falla.</b> Desconecta el cable de «{E(a)}» ({E(b)}) que va a {E(c)}. ¿Qué deja de funcionar? ¿Cómo lo descubriría alguien que no sabe qué cable quitaste?' + nl(2), f'Deja de funcionar «{a}». Se busca probando pieza por pieza y revisando cada cable contra la lista de conexiones.')
+        q(E(TL.APLICA[p['cat']][1]) + nl(3))
+    else:
+        for a, b in pre: q(E(a) + nl(ren), b)
+        if dc: q(E(dc[0]) + nl(5), dc[1])
+        if cod: q('Dibuja el diagrama de flujo de <code>loop()</code>. Marca las entradas, las decisiones y las salidas.<div class="dibu" style="height:150pt"></div>', 'Debe mostrar la lectura de entradas, cada if como rombo y las salidas, y volver al inicio.')
+        if cam: q('<b>Experimenta.</b> Prueba estos cambios y explica el resultado.<table><tr><th style="width:150pt">Cambio</th><th>Resultado medido u observado</th><th>Explicación</th></tr>' + ''.join(f'<tr><td>Línea {n}: {C(a) if t != "texto" else E(a)}<br>→ {C(b) if t != "texto" else E(b)}</td><td></td><td></td></tr>' for n, a, b, v, t in cam[:2]) + '<tr><td>Tu cambio:</td><td></td><td></td></tr></table>', ' '.join(f'Línea {n}: {TL.EFECTO[t]}' for n, a, b, v, t in cam[:2]))
+        q('<b>Diseña.</b> ' + E(TL.APLICA[p['cat']][2]) + nl(6))
+    CLAVE[NUM[i]] = (p['titulo'], K)
+    return ''.join(f'<div class="act"><b>{n}.</b>{a}</div>' for n, a in enumerate(A, 1))
+
+
+def cierre(i, sec):
+    p = P[i]
+    return f'''<h3 class="sec" data-n="{sec}">Actividades</h3>{actividades(i)}
+<div class="reto"><b>🏆 Reto:</b> {E(p['reto'])}</div>
+{evalua(p)}'''
+
+
+def aviso(p):
+    notas = p.get('notas') or []
+    return ('<div class="box tip"><h4>⚠️ Ten en cuenta</h4><ul class="notes" style="margin:0">' + ''.join(f'<li>{E(x)}</li>' for x in notas) + '</ul></div>') if notas else ''
+
+
+def manualidad(i):
+    p = P[i]; color = CAT_INFO[p['cat']][0]
+    return f'''
+<section class="proj" style="--c:{color}">{cab(i)}
 <div class="duo">{armado(i)}<figure class="dib">{p['dibujo']}<figcaption>Dibujo de la maqueta con sus partes.</figcaption></figure></div>
 <aside class="mat ancho"><h3>🧰 Materiales</h3><ul>{''.join(f'<li>{E(m)}</li>' for m in p['materiales'])}</ul></aside>
 <h3 class="sec" data-n="1">Constrúyelo paso a paso</h3>{lista_pasos(p)}
-<div class="box info"><h4>💡 ¿Cómo funciona?</h4>{E(p['explica'])}</div>
-{('<div class="box tip"><h4>⚠️ Ten en cuenta</h4><ul class="notes" style="margin:0">' + ''.join(f'<li>{E(x)}</li>' for x in notas) + '</ul></div>') if notas else ''}
-<div class="reto"><b>🏆 Reto:</b> {E(p['reto'])}</div>
+{aviso(p)}
+<h3 class="sec" data-n="2">¿Cómo funciona?</h3><div class="box info">{E(p['explica'])}</div>
+{cierre(i, 3)}
 </section>'''
 
 
 def proyecto(i):
-    p = P[i]; n = NUM[i]; color = CAT_INFO[p['cat']][0]
+    p = P[i]; color = CAT_INFO[p['cat']][0]
     if p.get('manual'): return manualidad(i)
-    maq = f'''<div class="maq"><figure class="dib">{p['dibujo']}<figcaption>Así queda la maqueta.</figcaption></figure>
+    maq = f'''<div class="maq"><figure class="dib">{p['dibujo']}<figcaption>Dibujo con sus partes.</figcaption></figure>
 <div><h3>🪵 Construye la maqueta</h3>{lista_pasos(p)}</div></div>''' if p.get('pasos') else ''
     mats, steps = plan_parts(p['titulo'])
-    i3, i2 = img(i, '3d'), img(i, '2d')
-    libs = libs_of(p['codigo'])
-    types = []
+    i3, i2 = img(i, '3d'), img(i, '2d'); libs = libs_of(p['codigo']); types = []
     for c in p['componentes']:
-        if c['tipo'] in SIM_TEST and c['tipo'] not in types:
-            types.append(c['tipo'])
-    sim = ''.join(f'<li>{E(SIM_TEST[t])}</li>' for t in types)
-    usa_serial = 'Serial.' in p['codigo']
+        if c['tipo'] in SIM_TEST and c['tipo'] not in types: types.append(c['tipo'])
+    sim = ''.join(f'<li>{E(SIM_TEST[t])}</li>' for t in types); usa_serial = 'Serial.' in p['codigo']
     mats_html = ''.join(f'<li>{m}</li>' for m in mats) if mats else ''.join(f'<li>{E(c["nombre"])}</li>' for c in p['componentes'])
-    notas = p.get('notas') or []
     return f'''
-<section class="proj" style="--c:{color}">{mark('P' + str(n))}
-<header class="ph"><div class="num">Proyecto {n} · {E(p['cat'])}</div><h2>{E(p['titulo'])}</h2>
-<div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Tiempo: {TIEMPO[p['nivel']]}</div></header>
-<p class="idea">{E(p['idea'])}</p>
+<section class="proj" style="--c:{color}">{cab(i)}
 <div class="duo">{armado(i)}<figure>{f'<img src="{i3}">' if i3 else ''}<figcaption>El circuito en la protoboard</figcaption></figure></div>
 <aside class="mat ancho"><h3>🧰 Materiales</h3><ul>{mats_html}</ul>
 {('<div class="libs"><b>Librerías:</b> ' + '; '.join(E(l) for l in libs) + '</div>') if libs else ''}</aside>
-{maq}{f'<figure class="wire"><img src="{i2}"><figcaption>Plano de conexiones: sigue los colores de los cables.</figcaption></figure>' if i2 else ''}
-<h3 class="sec" data-n="1">Conexiones paso a paso</h3>
+{maq}<h3 class="sec" data-n="1">Arma el circuito</h3>
+{f'<figure class="wire"><img src="{i2}"><figcaption>Plano de conexiones: sigue los colores de los cables.</figcaption></figure>' if i2 else ''}
 <ol class="steps">{steps}</ol>
-<h3 class="sec" data-n="2">El programa</h3>
+<h3 class="sec" data-n="2">Carga el programa</h3>
 <pre class="code">{hl(p['codigo'])}</pre>
+<h3 class="sec" data-n="3">Prueba y observa</h3>
 <div class="two">
-<div class="box info"><h4>💡 ¿Cómo funciona?</h4>{E(p['explica'])}</div>
-<div class="box ok"><h4>✅ Pruébalo</h4><b>En el simulador:</b> pulsa ▶ Ejecutar.{f'<ul style="margin:3pt 0 4pt">{sim}</ul>' if sim else ' '}
+<div class="box ok"><h4>✅ Pruébalo</h4><b>En el simulador:</b> pulsa ▶ Ejecutar y mira también la pestaña «Armado».{f'<ul style="margin:3pt 0 4pt">{sim}</ul>' if sim else ' '}
 <b>Con piezas reales:</b> sube el programa{' y abre el monitor serie a 9600' if usa_serial else ''}.</div>
+<div class="box info"><h4>💡 ¿Cómo funciona?</h4>{E(p['explica'])}</div>
 </div>
-{('<div class="box tip"><h4>⚠️ Ten en cuenta</h4><ul class="notes" style="margin:0">' + ''.join(f'<li>{E(x)}</li>' for x in notas) + '</ul></div>') if notas else ''}
-<div class="reto"><b>🏆 Reto:</b> {E(p['reto'])}</div>
+{cierre(i, 4)}
 </section>'''
 
 
@@ -598,8 +687,8 @@ def capitulo(k, cat):
     color, desc = CAT_INFO[cat]
     items = ''.join(f'<li><span class="n">{NUM[i]}</span><span>{E(P[i]["titulo"])}</span><span class="s">{stars(P[i]["nivel"])}</span></li>' for i in BYCAT[cat])
     return f'''<section class="chap" style="--c:{color}">{mark('C' + str(k))}
-<div class="top"><div class="k">Capítulo {k}</div><h1>{E(cat)}</h1><p>{E(desc)}</p></div>
-<div><div class="eyebrow" style="margin-bottom:6pt">En este capítulo · {len(BYCAT[cat])} proyectos</div><ol>{items}</ol></div></section>'''
+<div class="top"><div class="k">Capítulo {k} · Grados {GRADOS}</div><h1>{E(cat)}</h1><p>{E(desc)}</p></div>
+<div><div class="eyebrow" style="margin-bottom:6pt">En este capítulo · {len(BYCAT[cat])} talleres</div><ol>{items}</ol></div></section>'''
 
 
 def toc():
@@ -610,7 +699,7 @@ def toc():
     it = lambda k, t: f'<div class="it"><span class="t">{E(t)}</span><span class="d"></span><span class="n">{pg(k)}</span></div>'
     out = f'<section class="page sect toc">{mark("S_toc")}<div class="eyebrow">Índice</div><h1>Contenido</h1><div class="bar"></div>'
     out += '<h2>Primera parte · Fundamentos</h2>' + ''.join(it(k, t) for k, t in fixed)
-    out += '<h2>Segunda parte · Proyectos</h2><div class="cols">'
+    out += '<h2>Segunda parte · Talleres</h2><div class="cols">'
     for k, cat in enumerate(CAT_ORDER, 1):
         out += f'<div class="ch"><span>{k}. {E(cat)}</span><span class="d"></span><span class="n">{pg("C" + str(k))}</span></div>'
         out += ''.join(it('P' + str(NUM[i]), f'{NUM[i]}. {P[i]["titulo"]}') for i in BYCAT[cat])
@@ -622,20 +711,20 @@ def presentacion():
     return f'''<section class="page sect">{mark('S_pres')}<div class="eyebrow">Presentación</div><h1>Bienvenidos al mundo Arduino</h1><div class="bar"></div>
 <p class="lead">Este libro nace en el aula, para el aula.</p>
 <p>Hoy la tecnología está en todas partes: en la puerta que se abre con una huella, en el semáforo de la esquina, en la alarma de la casa y en el celular que llevamos en el bolsillo. Detrás de todos esos aparatos hay una misma idea: <b>sensores que miden, un pequeño computador que decide y actuadores que hacen algo</b>. Con una placa Arduino, unos cuantos componentes y curiosidad, cualquier estudiante puede construir esas mismas soluciones.</p>
-<p>Aquí encontrarás <b>{len(P)} proyectos</b> sencillos y prácticos, inspirados en problemas reales de la casa, el colegio y la comunidad: desde encender el primer LED hasta construir una chapa eléctrica con lector de huellas, un control de asistencia con tarjetas RFID, un sistema de riego, una alarma contra gas o un robot que esquiva obstáculos.</p>
-<p>Cada proyecto está explicado <b>paso a paso</b>: qué piezas necesitas, cómo se conecta cada cable, el programa completo con comentarios y una explicación sencilla de cómo funciona. Los que llevan Arduino se pueden practicar primero en el simulador <b>Banco Arduino</b>, para equivocarse sin miedo, y luego armarse con piezas reales.</p>
+<p>Aquí encontrarás <b>{NP} talleres</b> sencillos y prácticos, inspirados en problemas reales de la casa, el colegio y la comunidad: desde encender el primer LED hasta construir una chapa eléctrica con lector de huellas, un control de asistencia con tarjetas RFID, un sistema de riego, una alarma contra gas o un robot que esquiva obstáculos.</p>
+<p>Cada proyecto es un <b>taller</b>: qué piezas necesitas, cómo se conecta cada cable, el programa completo con comentarios y una explicación sencilla de cómo funciona. Los que llevan Arduino se pueden practicar primero en el simulador <b>Banco Arduino</b>, para equivocarse sin miedo, y luego armarse con piezas reales.</p>
 <p>La invitación es a no quedarse en copiar: modifica, prueba, rompe (en el simulador) y vuelve a armar. Los <b>retos</b> al final de cada proyecto están para eso. Equivocarse es parte de aprender, y cada error resuelto es un paso más hacia convertirte en creador de tecnología.</p>
-<p style="margin-top:22pt"><b>Ing. Jair Murillo</b><br><span style="color:var(--muted)">Docente · Libro 2026 – 2027</span></p>
+<p style="margin-top:22pt"><b>Ing. Jair Murillo</b><br><span style="color:var(--muted)">Docente · Talleres 2026 – 2027</span></p>
 <div class="box ok" style="margin-top:22pt"><h4>Este libro es de:</h4><div style="border-bottom:1px solid #9aa;height:22pt"></div><div style="display:flex;gap:16pt;margin-top:8pt"><span style="flex:1">Grado: <span style="display:inline-block;border-bottom:1px solid #9aa;width:70%"></span></span><span style="flex:1">Año: <span style="display:inline-block;border-bottom:1px solid #9aa;width:70%"></span></span></div></div>
 </section>'''
 
 
 def body():
     head = f'''<section class="titlepage">{ESCUDO}{f'<div class="eyebrow">{E(INST)}</div>' if INST else ''}
-<div class="eyebrow">Libro 2026 – 2027</div><h1>Banco Arduino</h1>
-<div class="sub">{len(P)} proyectos de electrónica y programación explicados paso a paso para estudiantes</div>
+<div class="eyebrow">Talleres 2026 – 2027 · Grados {GRADOS}</div><h1>Banco Arduino</h1>
+<div class="sub">{NP} talleres de electrónica y programación explicados paso a paso para estudiantes</div>
 <div class="autor">ING. JAIR MURILLO</div></section>
-<section class="page credits"><p><b>Banco Arduino · Libro 2026 – 2027</b></p>
+<section class="page credits"><p><b>Banco Arduino · Talleres para los grados {GRADOS} · 2026 – 2027</b></p>
 <p>Autor: Ing. Jair Murillo{(' · ' + E(INST)) if INST else ''}</p>
 <p>Ilustraciones de circuitos generadas con el simulador Banco Arduino.</p>
 <p>Simulador: {SITE}</p>
@@ -657,7 +746,7 @@ def cover():
     return f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><style>{CSS}
 @page{{size:Letter;margin:0}}
 body{{width:8.5in;height:11in;overflow:hidden}}
-.cv{{position:relative;width:8.5in;height:11in;background:#1F2D5C;color:#fff;overflow:hidden}}
+.cv{{position:relative;width:8.5in;height:11in;background:{COLOR_T[0]};color:#fff;overflow:hidden}}
 .cv .grid{{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:22pt 22pt}}
 .cv .ring{{position:absolute;right:-1.6in;top:-1.4in;width:5.2in;height:5.2in;border-radius:50%;border:34pt solid rgba(201,162,39,.18)}}
 .cv .in{{position:absolute;inset:0.6in 0.65in;display:flex;flex-direction:column;align-items:center;text-align:center}}
@@ -665,6 +754,7 @@ body{{width:8.5in;height:11in;overflow:hidden}}
 .cv .inst{{font-size:11pt;letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin-top:10pt;opacity:.9}}
 .cv .yr{{margin-top:16pt;display:inline-block;background:#C9A227;color:#1F2D5C;font-weight:850;letter-spacing:.18em;font-size:11pt;padding:6pt 16pt;border-radius:99pt}}
 .cv h1{{font-size:58pt;font-weight:900;letter-spacing:-.03em;margin-top:14pt;line-height:1}}
+.cv .gr{{margin-top:10pt;font-size:27pt;font-weight:850;color:{COLOR_T[1]}}}
 .cv .sub{{font-size:14.5pt;opacity:.92;max-width:5.6in;margin-top:10pt;line-height:1.35}}
 .cv .card{{margin-top:22pt;background:#fff;border-radius:16pt;padding:8pt;box-shadow:0 14pt 30pt rgba(0,0,0,.35);width:6.4in}}
 .cv .card img{{width:100%;display:block;border-radius:10pt}}
@@ -674,11 +764,12 @@ body{{width:8.5in;height:11in;overflow:hidden}}
 .cv .au small{{display:block;font-size:9.5pt;font-weight:500;letter-spacing:.1em;opacity:.8;margin-top:4pt}}
 </style></head><body><div class="cv"><div class="grid"></div><div class="ring"></div><div class="in">
 {ESCUDO}{f'<div class="inst">{E(INST)}</div>' if INST else ''}
-<div class="yr">LIBRO 2026 – 2027</div>
+<div class="yr">TALLERES 2026 – 2027</div>
 <h1>Banco Arduino</h1>
-<div class="sub">{len(P)} proyectos de electrónica y programación<br>explicados paso a paso, con ilustraciones, conexiones y código</div>
+<div class="gr">Grados {GRADOS}</div>
+<div class="sub">{NP} talleres de electrónica y programación<br>{ENFOQUE.lower()}: armar, programar, probar y crear</div>
 <div class="card"><img src="{hero}"></div>
-<div class="tags"><span>Lector de huellas</span><span>Chapas eléctricas</span><span>RFID</span><span>Sensores</span><span>Robótica</span><span>Domótica</span></div>
+<div class="tags">{"".join(f"<span>{E(c)}</span>" for c in CAT_ORDER[-7:])}</div>
 <div class="au">ING. JAIR MURILLO<small>DOCENTE · AUTOR</small></div>
 </div></div></body></html>'''
 
@@ -688,7 +779,7 @@ def back():
     return f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><style>{CSS}
 @page{{size:Letter;margin:0}}
 body{{width:8.5in;height:11in;overflow:hidden}}
-.bk{{width:8.5in;height:11in;background:#1F2D5C;color:#fff;padding:1in 0.9in;display:flex;flex-direction:column;gap:14pt}}
+.bk{{width:8.5in;height:11in;background:{COLOR_T[0]};color:#fff;padding:1in 0.9in;display:flex;flex-direction:column;gap:14pt}}
 .bk h2{{font-size:24pt;font-weight:850}}
 .bk p{{font-size:12pt;line-height:1.55;opacity:.95}}
 .bk .tags{{display:flex;flex-wrap:wrap;gap:6pt}}
@@ -697,11 +788,12 @@ body{{width:8.5in;height:11in;overflow:hidden}}
 .bk .escudo{{width:0.9in;height:auto}}
 </style></head><body><div class="bk">
 <h2>Aprende electrónica construyendo</h2>
-<p>{len(P)} proyectos para armar: luces, sonidos, sensores, pantallas, motores, lectores de huellas, chapas eléctricas, tarjetas RFID, domótica, juegos, robótica y maquetas con palitos y ligas.</p>
-<p>Cada proyecto con Arduino incluye la lista de materiales, la vista ilustrada del circuito, el plano de conexiones en la protoboard, las conexiones explicadas cable por cable, el programa completo con comentarios, cómo funciona, cómo probarlo y un reto para seguir aprendiendo.</p>
+<p>{NP} talleres para armar: {', '.join(c[0].lower() + c[1:] if c != 'Luces y LED' else 'luces y LED' for c in CAT_ORDER[:-1])} y {CAT_ORDER[-1].lower()}.</p>
+<p><b>Talleres para los grados {GRADOS}.</b> Los tres libros de la colección (6° y 7°, 8° y 9°, 10° y 11°) comparten los mismos fundamentos y los cuatro primeros talleres; los demás y sus actividades suben de nivel.</p>
+<p>Cada taller con Arduino incluye la lista de materiales, la vista ilustrada del circuito, el plano de conexiones en la protoboard, las conexiones explicadas cable por cable, el programa completo con comentarios, cómo funciona, cómo probarlo, actividades para resolver, un reto y una evaluación.</p>
 <p>Los proyectos también están en el simulador <b>Banco Arduino</b>, para practicar los circuitos en el computador, la tableta o el celular antes de armarlos con piezas reales.</p>
 <div class="tags">{cats}</div>
-<div class="ft">{ESCUDO}<div><b style="font-size:14pt;letter-spacing:.1em">ING. JAIR MURILLO</b><br><span style="opacity:.8">Libro 2026 – 2027 · {SITE}</span></div></div>
+<div class="ft">{ESCUDO}<div><b style="font-size:14pt;letter-spacing:.1em">ING. JAIR MURILLO</b><br><span style="opacity:.8">Talleres 2026 – 2027 · {SITE}</span></div></div>
 </div></body></html>'''
 
 
@@ -712,4 +804,5 @@ if __name__ == '__main__':
     open(os.path.join(OUT, 'body.html'), 'w').write(body())
     open(os.path.join(OUT, 'cover.html'), 'w').write(cover())
     open(os.path.join(OUT, 'back.html'), 'w').write(back())
-    print('ok', len(P), 'proyectos;', 'páginas conocidas:', len(PAGES))
+    json.dump({str(k): v for k, v in CLAVE.items()}, open(os.path.join(D, f'clave_{TOMO}.json'), 'w'), ensure_ascii=False)
+    print('ok', TOMO, NP, 'proyectos;', 'páginas conocidas:', len(PAGES))

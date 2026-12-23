@@ -39,7 +39,7 @@
     const p = lastLoaded && LIB.find(x => x.codigo && lastLoaded.trim() === x.codigo.trim()); if (p) return {t: p.titulo, p};
     const e = lastLoaded && EX.find(x => x.code === lastLoaded); if (e) return {t: e.name.replace(/^Reto: /, ''), p: null}; return {t: '', p: null};
   }
-  function namesFor(cs, p){ const pool = p ? p.componentes.map(x => ({...x})) : [], cnt = {}; return cs.filter(c => c.type !== 'resistor').map(c => { const i = pool.findIndex(x => x.tipo === c.type && (!x.color || !c.color || x.color === c.color)); let n; if (i >= 0) n = pool.splice(i, 1)[0].nombre; else { cnt[c.type] = (cnt[c.type] || 0) + 1; n = c.type === 'led' ? 'LED ' + (c.color || '') : TYPES[c.type].name.replace(/^(Módulo|Sensor) (de )?/, ''); } return {c, n}; }); }
+  function namesFor(cs, p){ const pool = p ? p.componentes.map(x => ({...x})) : [], cnt = {}; return cs.filter(c => c.type !== 'resistor').map(c => { const i = pool.findIndex(x => x.tipo === c.type && (!x.color || !c.color || x.color === c.color)); let n; let src; if (i >= 0){ src = pool.splice(i, 1)[0]; n = src.nombre; } else { cnt[c.type] = (cnt[c.type] || 0) + 1; n = c.type === 'led' ? 'LED ' + (c.color || '') : TYPES[c.type].name.replace(/^(Módulo|Sensor) (de )?/, ''); } return {c, n, src}; }); }
   function fakes(p){
     const cs = (p.componentes || []).map(x => { const c = {id: -1, type: x.tipo, color: x.color, m: {}, fake: true, disp: 134, rot: 0, rel: 60, relOn: true, value: {pot: 640, ldr: 70, lm35: 26, sonar: 45, acs712: 1200, dht11: 26, nivel: 55, gas: 40, lluvia: 60, suelo: 45, flex: 55, fsr: 50, hx711: 520, turbidez: 20, mq3: 30}[x.tipo] ?? 30}; if (['joystick'].includes(x.tipo)) c.value = c.vy = 512; if (x.tipo === 'dht11') c.hum = 70; if (['pir', 'obstaculo', 'sonido', 'vibracion', 'hall', 'tactil', 'llama', 'radar', 'inductivo'].includes(x.tipo)) c.on = true; if (x.tipo === 'stepper') c.ang = 90; return c; });
     const s = p.codigo || '', T = [...s.matchAll(/(?:lcd|display|oled|pantalla)\.print(?:ln)?\(\s*"([^"]+)"/g)].map(m => m[1].trim()).filter(Boolean); cs.forEach(c => { if (['lcd', 'oled'].includes(c.type)) c.txt = [T[0] || 'Banco Arduino', T[1] || 'Listo']; if (c.type === 'servo' && /pinza/i.test('')) c.disp = 60; });
@@ -54,8 +54,7 @@
     S.man = !refs.length; try { (SC[sc] || SC.consola)(S, o); } catch (e) { console.warn('Armado: ' + sc, e); }
     const rest = refs.some(r => !r.used && r.c.type !== 'resistor');
     if (!S.man && (rest || !S.ard)){ const q = S.f.children.length ? boxOf(S.f) : null; consola(S, q ? Math.min(q.max.x, 11) + 1.4 : 0, q ? Math.max(1.5, q.max.z - .5) : 0, title); }
-    try { cables(S); } catch (e) {}
-    v3Linear(S.r); v3Toon(S.r); v3Outline(S.r);
+    v3Linear(S.r); v3Toon(S.r); v3Outline(S.r); S.r.updateMatrixWorld(true); try { wire(S); } catch (e) { console.warn('Armado: cables ' + key, e); }
     S.r.traverse(o => { if (o.isMesh && !o.userData.ink && !o.userData.fx && !o.isSprite){ const tr = o.material.transparent; o.castShadow = !tr; o.receiveShadow = !tr; } if (o.userData.fx) o.children.slice().forEach(k => { if (k.userData.ink) o.remove(k); }); });
     /* tamaño para la cámara: sin halos ni efectos */
     S.T.forEach(f => { try { f(.9, .016); } catch (e) {} }); S.box = boxOf(S.r);
@@ -65,8 +64,8 @@
 
   /* ================= visor ================= */
   let R = null, sc, cam, gnd, dl, cur = null, host = null, mode = '', need = 0, sig = '', az = .52, el = .5, zoom = 1, px = 0, py = 0, tm = 0, last = 0, hold = null, vis = true;
-  const wrap = document.createElement('div'); wrap.className = 'armv'; wrap.innerHTML = '<canvas aria-label="Proyecto armado en 3D: arrastra para girarlo y toca las piezas para usarlas"></canvas><span class="armh">ARRASTRA PARA GIRAR · TOCA LAS PIEZAS</span><p class="arme" hidden>Todavía no hay circuito. Elige un proyecto en 📚 Proyectos y aquí lo verás armado.</p><div class="armb"><button type="button" data-a="-" aria-label="Alejar">−</button><button type="button" data-a="+" aria-label="Acercar">+</button><button type="button" data-a="0" aria-label="Centrar">⌖</button></div>';
-  const cv = wrap.querySelector('canvas');
+  const wrap = document.createElement('div'); wrap.className = 'armv'; wrap.innerHTML = '<canvas aria-label="Proyecto armado en 3D: arrastra para girarlo y toca las piezas para usarlas"></canvas><span class="armh">ARRASTRA PARA GIRAR · TOCA LAS PIEZAS</span><p class="arme" hidden>Todavía no hay circuito. Elige un proyecto en 📚 Proyectos y aquí lo verás armado.</p><div class="armb"><button type="button" class="tg" data-o="cab" title="Mostrar u ocultar los cables">🔌 Cables</button><button type="button" class="tg" data-o="pb" title="Con mini protoboard o directo al Arduino">▦ Protoboard</button><i></i><button type="button" data-a="-" aria-label="Alejar">−</button><button type="button" data-a="+" aria-label="Acercar">+</button><button type="button" data-a="0" aria-label="Centrar">⌖</button></div>';
+  const cv = wrap.querySelector('canvas'), conL = document.createElement('div'); conL.className = 'armcon';
   function ensure(){
     if (R) return true; try { R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true}); } catch (e) { return false; }
     R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setClearColor(0, 0); R.outputEncoding = THREE.sRGBEncoding; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -79,14 +78,19 @@
     for (const X of [q.min.x, q.max.x]) for (const Y of [q.min.y, q.max.y]) for (const Z of [q.min.z, q.max.z]){ v.set(X, Y, Z).applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
     const k = Math.max((x1 - x0) / (W * .94), (y1 - y0) / (H * .93)) / zoom, mx = (x0 + x1) / 2 - px * k, my = (y0 + y1) / 2 + py * k; Object.assign(cam, {left: mx - W / 2 * k, right: mx + W / 2 * k, top: my + H / 2 * k, bottom: my - H / 2 * k}); cam.updateProjectionMatrix(); R.render(sc, cam);
   }
-  function put(S){ if (cur){ sc.remove(cur.r); kill(cur); } cur = S; sc.add(S.r); need = 3; }
-  function mount(el_){ if (host !== el_){ host = el_; el_.prepend(wrap); need = 3; } }
-  const sign = () => comps.map(c => c.id + c.type + (c.color || '')).join() + '|' + (lastLoaded || '').length;
-  function fresh(){ if (mode !== 'live' || !ensure()) return; const s = sign(); if (s === sig && cur) return; sig = s; const w = which(), refs = namesFor(comps, w.p); wrap.querySelector('.arme').hidden = !!comps.length; if (!comps.length){ put(build('Protoboard vacía', [], 'consola')); cur.box = new THREE.Box3(new THREE.Vector3(-5, 0, -4), new THREE.Vector3(5, 4, 4)); } else put(build(w.t || 'Mi circuito', refs, OF[NM(w.t)] || (w.p ? 'consola' : guess(comps)))); zoom = 1; px = py = 0; strip(); }
+  function put(S){ if (cur){ sc.remove(cur.r); kill(cur); } cur = S; sc.add(S.r); need = 3; lista(); }
+  function lista(){ conL.innerHTML = ''; const L = cur && cur.L || []; conL.hidden = !L.length; if (!L.length) return; conL.innerHTML = `<details open><summary>🔌 Dónde va cada cable <small>toca una pieza para resaltar sus cables</small></summary><div class="acg">${L.map((x, i) => `<button type="button" class="aci" data-i="${i}"><b>${esc(x.r.n)}</b>${x.it.map(([a, z, c]) => `<span><i style="background:${c}"></i>${esc(a)} → <em>${esc(z)}</em></span>`).join('')}</button>`).join('')}</div></details>`; conL.querySelectorAll('.aci').forEach(k => k.onclick = () => { const r = L[+k.dataset.i].r; if (!r.c.type) return; if (!OPT.cab) flip('cab'); mark(cur, r); mk_(); need = 3; }); }
+  const mk_ = () => conL.querySelectorAll('.aci').forEach(k => k.classList.toggle('on', !!cur.sel && cur.L[+k.dataset.i].r === cur.sel));
+  function flip(o){ OPT[o] = !OPT[o]; try { localStorage.setItem('banco-armado', JSON.stringify(OPT)); } catch (e) {} pint(); if (o === 'cab'){ if (cur && cur.wg) cur.wg.visible = OPT.cab; if (cur && cur.xr) cur.xr(OPT.cab); } else if (redo) redo(); need = 3; }
+  const pint = () => wrap.querySelectorAll('[data-o]').forEach(k => k.setAttribute('aria-pressed', OPT[k.dataset.o])); let redo = null; wrap.querySelectorAll('[data-o]').forEach(k => { k.onclick = () => flip(k.dataset.o); }); pint();
+  function mount(el_){ if (host !== el_){ host = el_; el_.prepend(wrap); need = 3; } if (mode === 'live') $('#armStrip').after(conL); else wrap.after(conL); }
+  const sign = () => comps.map(c => c.id + c.type + (c.color || '')).join() + '|' + (lastLoaded || '').length + '|' + wires.map(w => w.a + w.b).join();
+  function fresh(){ if (mode !== 'live' || !ensure()) return; const s = sign(); if (s === sig && cur) return; sig = s; const w = which(), refs = namesFor(comps, w.p); wrap.querySelector('.arme').hidden = !!comps.length; if (!comps.length){ put(build('Protoboard vacía', [], 'consola')); cur.box = new THREE.Box3(new THREE.Vector3(-5, 0, -4), new THREE.Vector3(5, 4, 4)); } else put(build(w.t || 'Mi circuito', refs, OF[NM(w.t)] || (w.p ? 'consola' : guess(comps)))); if (w.t !== ttl){ zoom = 1; px = py = 0; ttl = w.t; } strip(); }
+  let ttl = null;
   const box_ = $('#arm'), strp = $('#armStrip');
-  function show(){ mode = 'live'; sig = ''; mount(box_); fresh(); }
+  function show(){ mode = 'live'; sig = ''; mount(box_); redo = () => { sig = ''; fresh(); }; fresh(); }
   function hide(){ if (mode === 'live') mode = ''; }
-  function detail(el_, t){ const p = find(t); if (!p || !ensure()) return false; mode = 'demo'; zoom = 1; px = py = 0; mount(el_); tm = .9; wrap.querySelector('.arme').hidden = true; const refs = p.componentes ? fakes(p) : []; demo(refs, .9, true); put(build(t, refs, OF[NM(t)] || 'consola')); cur.refs = refs; return true; }
+  function detail(el_, t){ const p = find(t); if (!p || !ensure()) return false; mode = 'demo'; zoom = 1; px = py = 0; mount(el_); tm = .9; wrap.querySelector('.arme').hidden = true; const refs = p.componentes ? fakes(p) : []; demo(refs, .9, true); put(build(t, refs, OF[NM(t)] || 'consola')); cur.refs = refs; redo = () => { const z = zoom; detail(el_, t); zoom = z; }; return true; }
 
   /* ---------- controles debajo de la vista: copian los de cada tarjeta ---------- */
   const NOC = new Set(['led', 'rgb', 'resistor', 'oled', 'pca9685', 'ds1302', 'battery']);
@@ -107,7 +111,7 @@
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => { pt.set(e.pointerId, [e.clientX, e.clientY]); mvd = 0; const r = pt.size === 1 && pick(e); if (r && ['button', 'joystick', 'encoder'].includes(r.c.type) && r.c.type === 'button'){ hold = r.c; r.c.pressed = true; } try { cv.setPointerCapture(e.pointerId); } catch (_) {} need = 2; });
   cv.addEventListener('pointermove', e => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; if (pt.size === 2){ const [a, c] = [...pt.values()], d0 = Math.hypot(a[0] - c[0], a[1] - c[1]); pt.set(e.pointerId, [e.clientX, e.clientY]); const [a1, c1] = [...pt.values()], d1 = Math.hypot(a1[0] - c1[0], a1[1] - c1[1]); zoom = Math.max(.5, Math.min(6, zoom * d1 / (d0 || 1))); px += dx / 2; py += dy / 2; mvd = 99; need = 2; return; } mvd += Math.abs(dx) + Math.abs(dy); pt.set(e.pointerId, [e.clientX, e.clientY]); if (hold) return; if (e.shiftKey || e.buttons === 2){ px += dx; py += dy; } else { az -= dx * .009; el = Math.max(.08, Math.min(1.35, el + dy * .007)); } need = 2; });
-  const up = e => { const was = pt.delete(e.pointerId); if (hold){ hold.pressed = false; hold = null; } else if (was && e.type === 'pointerup' && mvd < 7){ const r = pick(e); if (r){ const c = r.c, k = r.ui && r.ui.querySelector('input[type=checkbox]'); if (k){ k.checked = !k.checked; k.dispatchEvent(new Event('change', {bubbles: true})); } else if (r.ui){ r.ui.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'}); r.ui.classList.add('hit'); setTimeout(() => r.ui.classList.remove('hit'), 900); } } } need = 2; };
+  const up = e => { const was = pt.delete(e.pointerId); if (hold){ hold.pressed = false; hold = null; } else if (was && e.type === 'pointerup' && mvd < 7){ const r = pick(e); if (r){ if (cur.W && OPT.cab){ mark(cur, r); mk_(); } const c = r.c, k = r.ui && r.ui.querySelector('input[type=checkbox]'); if (k){ k.checked = !k.checked; k.dispatchEvent(new Event('change', {bubbles: true})); } else if (r.ui){ r.ui.scrollIntoView({block: 'nearest', inline: 'center', behavior: 'smooth'}); r.ui.classList.add('hit'); setTimeout(() => r.ui.classList.remove('hit'), 900); } } } need = 2; };
   ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, up));
   cv.addEventListener('wheel', e => { if (!e.ctrlKey && !document.body.classList.contains('fs')) return; e.preventDefault(); zoom = Math.max(.5, Math.min(6, zoom * Math.exp(-e.deltaY * .0015))); need = 2; }, {passive: false});
   wrap.querySelectorAll('[data-a]').forEach(k => k.onclick = () => { const a = k.dataset.a; if (a === '0'){ zoom = 1; px = py = 0; az = .52; el = .5; } else zoom = Math.max(.5, Math.min(6, zoom * (a === '+' ? 1.25 : .8))); need = 2; });
@@ -122,6 +126,6 @@
   requestAnimationFrame(loop);
   /* imagen fija para el libro */
   function image(t, W = 900, H = 560){ if (!ensure()) return ''; const m0 = mode; mode = ''; const p = find(t); if (!p) return ''; const refs = p.componentes ? fakes(p) : []; demo(refs, .9, true); put(build(t, refs, OF[NM(t)] || 'consola')); for (let i = 0; i < 30; i++) cur.T.forEach(f => { try { f(.9 + i * .001, .05); } catch (e) { cur.err = String(e); } }); az = .52; el = .5; zoom = 1; px = py = 0; R.setPixelRatio(1); R.setSize(W, H, false); draw(W, H); const u = cv.toDataURL('image/png'), er = cur.err; mode = m0; return er ? 'ERR ' + er : u; }
-  const api = {show, hide, detail, image, changed(){ calm = performance.now() + 1500; need = 3; if (mode === 'live') pend = performance.now() + 250; }, stopDetail(){ if (mode === 'demo') mode = ''; }, key: t => OF[NM(t)] || null, get S(){ return cur; }};
+  const api = {show, hide, detail, image, changed(){ calm = performance.now() + 1500; need = 3; if (mode === 'live') pend = performance.now() + 250; }, stopDetail(){ if (mode === 'demo') mode = ''; }, key: t => OF[NM(t)] || null, opt: OPT, get S(){ return cur; }};
   window.__bancoArm = api; return api;
 })();

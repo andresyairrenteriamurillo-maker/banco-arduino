@@ -1,7 +1,7 @@
 # Mete la vista «Armado» (armado1/2/3.js) en index.html y Banco-Arduino.html. Se puede correr las veces que haga falta.
 import os, re
 D = os.path.dirname(os.path.abspath(__file__))
-J = ''.join(open(os.path.join(D, f'armado{i}.js'), encoding='utf-8').read() for i in (1, 2, 3))
+J = ''.join(open(os.path.join(D, f'armado{i}.js'), encoding='utf-8').read() for i in ('1', '_cables', '2', '3'))
 A, Z = '/* ARMADO-INICIO */', '/* ARMADO-FIN */'
 CA, CZ = '/* ARMADO-CSS */', '/* ARMADO-CSS-FIN */'
 CSS = CA + '''
@@ -11,6 +11,8 @@ CSS = CA + '''
 .armv .armh{position:absolute;left:14px;top:12px;font:500 11px var(--f-mono);letter-spacing:.06em;color:var(--muted);pointer-events:none}
 .armv .arme{position:absolute;inset:0;display:grid;place-items:center;padding:24px;margin:0;text-align:center;color:var(--muted)}.armv .arme[hidden]{display:none}
 .armb{position:absolute;right:12px;bottom:12px;display:flex;gap:4px;padding:4px;background:var(--co-bg);border:1px solid var(--line);border-radius:8px}
+.armb i{width:1px;background:var(--line);margin:4px 2px}.armb .tg{width:auto!important;padding:0 9px;font:600 12px var(--f-body)!important;opacity:.55}.armb .tg[aria-pressed="true"]{opacity:1;background:var(--accent-soft)!important;color:var(--accent)!important}
+.armcon{border-top:1px solid var(--line);padding:10px 12px;background:var(--surface)}.armcon[hidden]{display:none}.armcon summary{cursor:pointer;font:700 13.5px var(--f-body)}.armcon summary small{font-weight:400;color:var(--muted);margin-left:6px}.acg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:9px}.aci{display:block;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);padding:7px 9px;cursor:pointer;font:400 12.5px/1.5 var(--f-body)}.aci.on{outline:2.5px solid var(--accent)}.aci b{display:block;margin-bottom:2px}.aci span{display:block}.aci em{font-style:normal;font-weight:700}.aci i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.6)}
 .armb button{width:32px;height:30px;border:0;border-radius:5px;background:transparent;color:var(--ink);font:600 17px var(--f-body);cursor:pointer}.armb button:hover{background:var(--surface-2)}
 .armstrip{display:flex;gap:10px;overflow-x:auto;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface-2)}.armstrip[hidden]{display:none}
 .armstrip .armc{flex:0 0 auto;width:210px;max-height:220px;overflow:auto;padding:8px 10px}.armstrip .armc>b{display:block;font:600 12.5px var(--f-body);margin-bottom:4px}
