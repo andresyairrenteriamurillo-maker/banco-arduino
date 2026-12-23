@@ -217,7 +217,7 @@ CATALOGO += [
 ]
 SIM_TEST.update({
     'tm1637': 'Observa los números que aparecen en el display.', 'max7219': 'Observa el dibujo en la matriz.', 'neopixel': 'Observa los colores del anillo.',
-    'irrx': 'Toca los botones del control remoto dibujado en la tarjeta del receptor.', 'hc05': 'Escribe un mensaje o toca 1, 0, A, B, ON u OFF en la tarjeta del Bluetooth; las respuestas aparecen en su pantalla negra.',
+    'irrx': 'Toca los botones del control remoto dibujado en la tarjeta del receptor.', 'hc05': 'Escribe un mensaje o toca los botones de la tarjeta del Bluetooth; las respuestas aparecen en su pantalla negra.',
     'ds18b20': 'Mueve el deslizador de temperatura de la sonda.', 'hx711': 'Mueve el deslizador de peso de la balanza.', 'bmp280': 'Cambia la temperatura y la altura con los deslizadores.',
     'encoder': 'Toca «↺» o «↻» para girar la perilla y «Presionar» para el botón.', 'stepper': 'Observa cómo gira el eje naranja del motor.',
     'mq135': 'Sube el deslizador de contaminación.', 'mq7': 'Sube el deslizador de monóxido.', 'mq3': 'Sube el deslizador de alcohol.', 'mq4': 'Sube el deslizador de gas.',
