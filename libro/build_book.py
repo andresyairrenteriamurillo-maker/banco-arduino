@@ -117,7 +117,7 @@ def libs_of(code):
     return out
 
 
-ORDER = sorted(range(len(P)), key=lambda i: (CAT_ORDER.index(P[i]['cat']), not P[i].get('manual'), i))
+ORDER = sorted(range(len(P)), key=lambda i: (CAT_ORDER.index(P[i]['cat']), bool(P[i].get('manual')) != (P[i]['cat'] == 'Palitos y ligas'), i))  # sin Arduino: primero en Palitos y ligas, al final en los demás
 NUM = {i: n + 1 for n, i in enumerate(ORDER)}
 BYCAT = collections.OrderedDict((c, [i for i in ORDER if P[i]['cat'] == c]) for c in CAT_ORDER)
 
