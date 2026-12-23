@@ -47,6 +47,11 @@ def img(i, kind):
     return 'img/' + os.path.basename(prep(src, os.path.join(OUT, 'img', f'p{i}_{kind}.jpg')))
 
 
+def armado(i):
+    src = img(i, 'arm')
+    return f'<figure class="arm"><img src="{src}"><figcaption><b>Así queda armado</b></figcaption></figure>' if src else ''
+
+
 def catimg(t):
     src = os.path.join(D, 'img', f'cat_{t}.png')
     if not os.path.exists(src):
@@ -221,6 +226,7 @@ pre.code .c{color:#7FA3C7;font-style:italic}.code .s{color:#A5E19B}.code .k{colo
 .ph .meta .st{color:#E0A100;letter-spacing:1pt}
 .idea{font-size:11pt;margin:6pt 0 8pt}
 .top2{display:grid;grid-template-columns:1.55fr 1fr;gap:10pt;align-items:start}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:9pt;margin-bottom:8pt;break-inside:avoid}.duo figure{margin:0;border:1px solid var(--line);border-radius:8pt;padding:4pt;background:#fff;display:flex;flex-direction:column;justify-content:space-between}.duo figure img{max-height:2.15in}.duo .dib svg{max-height:2.15in}.mat.ancho ul{columns:3;column-gap:14pt}.mat.ancho li{break-inside:avoid}
 .top2 figure{margin:0;border:1px solid var(--line);border-radius:8pt;padding:4pt;background:#fff}
 .mat{background:var(--soft);border-radius:8pt;padding:8pt 10pt;font-size:9pt}
 .mat h3,.proj h3{font-size:11.5pt;font-weight:800;margin:0 0 4pt}
@@ -540,8 +546,8 @@ def manualidad(i):
 <header class="ph"><div class="num">Proyecto {n} · {E(p['cat'])} · Sin Arduino</div><h2>{E(p['titulo'])}</h2>
 <div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Tiempo: {TIEMPO[p['nivel']]}</div></header>
 <p class="idea">{E(p['idea'])}</p>
-<div class="top2"><figure class="dib">{p['dibujo']}<figcaption>Así queda la maqueta.</figcaption></figure>
-<aside class="mat"><h3>🧰 Materiales</h3><ul>{''.join(f'<li>{E(m)}</li>' for m in p['materiales'])}</ul></aside></div>
+<div class="duo">{armado(i)}<figure class="dib">{p['dibujo']}<figcaption>Dibujo de la maqueta con sus partes.</figcaption></figure></div>
+<aside class="mat ancho"><h3>🧰 Materiales</h3><ul>{''.join(f'<li>{E(m)}</li>' for m in p['materiales'])}</ul></aside>
 <h3 class="sec" data-n="1">Constrúyelo paso a paso</h3>{lista_pasos(p)}
 <div class="box info"><h4>💡 ¿Cómo funciona?</h4>{E(p['explica'])}</div>
 {('<div class="box tip"><h4>⚠️ Ten en cuenta</h4><ul class="notes" style="margin:0">' + ''.join(f'<li>{E(x)}</li>' for x in notas) + '</ul></div>') if notas else ''}
@@ -570,9 +576,9 @@ def proyecto(i):
 <header class="ph"><div class="num">Proyecto {n} · {E(p['cat'])}</div><h2>{E(p['titulo'])}</h2>
 <div class="meta"><span class="st">{stars(p['nivel'])}</span> {NIVEL[p['nivel']]} · Tiempo: {TIEMPO[p['nivel']]}</div></header>
 <p class="idea">{E(p['idea'])}</p>
-<div class="top2"><figure>{f'<img src="{i3}">' if i3 else ''}<figcaption>Así se ve armado (vista ilustrada del simulador)</figcaption></figure>
-<aside class="mat"><h3>🧰 Materiales</h3><ul>{mats_html}</ul>
-{('<div class="libs"><b>Librerías:</b> ' + '; '.join(E(l) for l in libs) + '</div>') if libs else ''}</aside></div>
+<div class="duo">{armado(i)}<figure>{f'<img src="{i3}">' if i3 else ''}<figcaption>El circuito en la protoboard</figcaption></figure></div>
+<aside class="mat ancho"><h3>🧰 Materiales</h3><ul>{mats_html}</ul>
+{('<div class="libs"><b>Librerías:</b> ' + '; '.join(E(l) for l in libs) + '</div>') if libs else ''}</aside>
 {maq}{f'<figure class="wire"><img src="{i2}"><figcaption>Plano de conexiones: sigue los colores de los cables.</figcaption></figure>' if i2 else ''}
 <h3 class="sec" data-n="1">Conexiones paso a paso</h3>
 <ol class="steps">{steps}</ol>
